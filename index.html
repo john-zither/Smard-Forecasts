@@ -160,7 +160,9 @@
 <script>
 const NAMES = {DE: 'Germany', '50Hertz': '50Hertz', Amprion: 'Amprion', TenneT: 'TenneT', TransnetBW: 'TransnetBW'};
 const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
-const pct = v => (v * 100).toFixed(2) + '%';
+const pct = v => v == null ? '—' : (v * 100).toFixed(2) + '%';
+// a day counts for or against the model only if SMARD had a forecast out for it
+const beat = g => g != null && g.smard != null && g.model < g.smard;
 const fmt = v => v == null ? '—' : Math.round(v).toLocaleString('en-US');
 let board, region = 'DE', day = null;
 
@@ -236,8 +238,8 @@ function renderLive() {
   t.innerHTML = '<thead><tr><th>Region</th><th>This model</th><th>SMARD</th><th>Error vs SMARD</th>' +
     '<th>Days won</th><th>Worst day</th></tr></thead><tbody>' +
     regions.map(r => { const v = live[r]; if (!v) return ''; const d = v.model / v.smard - 1;
-      const rows = board.daily.filter(x => x.region === r);
-      const wonDays = rows.filter(x => x.model < x.smard).length;
+      const rows = board.daily.filter(x => x.region === r && x.smard != null);   // days with a SMARD forecast to compare
+      const wonDays = rows.filter(beat).length;
       const worst = rows.reduce((a, b) => (b.model > (a ? a.model : -1) ? b : a), null);
       return `<tr><td>${NAMES[r]}</td><td>${pct(v.model)}</td><td>${pct(v.smard)}</td>` +
              `<td class="${d < 0 ? 'better' : ''}">${d < 0 ? '−' : '+'}${Math.abs(d * 100).toFixed(0)}%</td>` +
@@ -260,14 +262,15 @@ function renderRecord(incidents) {
     if (r.status === 'missed') return 'missed';
     const g = res[r.day];
     if (!g) return 'pending';
-    const won = board.regions.filter(x => g[x] && g[x].model < g[x].smard).length;
+    if (!board.regions.some(x => g[x] && g[x].smard != null)) return 'pending';   // nothing to compare against
+    const won = board.regions.filter(x => beat(g[x])).length;
     return won >= need ? 'won' : 'lost';
   };
   const items = rec.map(r => ({...r, c: cls(r)}));
   const due = items.length, issued = items.filter(r => r.status !== 'missed').length;
   const onTime = items.filter(r => r.status === 'on_time').length;
   const scored = items.filter(r => r.c === 'won' || r.c === 'lost'), won = scored.filter(r => r.c === 'won').length;
-  const regionWins = board.regions.map(x => Object.values(res).filter(g => g[x] && g[x].model < g[x].smard).length);
+  const regionWins = board.regions.map(x => Object.values(res).filter(g => beat(g[x])).length);
   const stat = (v, l) => `<div class="stat"><div class="v">${v}</div><div class="l">${l}</div></div>`;
   document.getElementById('stats').innerHTML =
     stat(`${won} of ${scored.length}`, 'scored days beat SMARD') +
@@ -285,7 +288,7 @@ function renderRecord(incidents) {
       let h = `<b>${r.day}</b><br>`;
       h += r.status === 'missed' ? 'No forecast issued' :
            `Issued ${r.issued_at.replace('T', ' ').slice(0, 16)}${r.status === 'late' ? ' (late)' : ''}`;
-      if (g) h += '<br>' + board.regions.map(x => g[x] ? `${NAMES[x]}: ${pct(g[x].model)} vs SMARD ${pct(g[x].smard)}${g[x].model < g[x].smard ? ' ✓' : ''}` : '').join('<br>');
+      if (g) h += '<br>' + board.regions.map(x => g[x] ? `${NAMES[x]}: ${pct(g[x].model)} vs SMARD ${pct(g[x].smard)}${beat(g[x]) ? ' ✓' : ''}` : '').join('<br>');
       else if (r.status !== 'missed') h += '<br>Actual load not published yet';
       if (byDay[r.day]) h += `<br><span style="white-space:normal;display:inline-block;max-width:280px">${byDay[r.day]}</span>`;
       tip.innerHTML = h; tip.style.display = 'block';
@@ -341,7 +344,10 @@ function renderCharts() {
 }
 
 Promise.all([
-  fetch('demand/live/scoreboard.json', {cache: 'no-store'}).then(r => r.json()),
+  // Python's json writes bare NaN/Infinity, which JSON.parse rejects outright; read them as null
+  // so one missing value can't blank the page (it did, Nov 25 - Dec 16 2026).
+  fetch('demand/live/scoreboard.json', {cache: 'no-store'}).then(r => r.text())
+    .then(s => JSON.parse(s.replace(/(?<=[\[,:]\s*)-?(?:NaN|Infinity)(?=\s*[\],}])/g, 'null'))),
   fetch('demand/live/incidents.json', {cache: 'no-store'}).then(r => r.ok ? r.json() : []).catch(() => []),
 ]).then(([b, incidents]) => {
   board = b;

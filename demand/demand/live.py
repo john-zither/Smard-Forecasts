@@ -218,6 +218,19 @@ def record(now: pd.Timestamp) -> list[dict]:
     return out
 
 
+def _json_safe(o):
+    """NaN/inf -> None, recursively: bare NaN is not JSON, and one makes the browser reject the
+    whole scoreboard (2026-11-25: a missed day and a SMARD forecast published after our noon
+    run left NaNs, and the live page showed nothing for three weeks)."""
+    if isinstance(o, float):
+        return o if np.isfinite(o) else None
+    if isinstance(o, dict):
+        return {k: _json_safe(v) for k, v in o.items()}
+    if isinstance(o, (list, tuple)):
+        return [_json_safe(v) for v in o]
+    return o
+
+
 def scoreboard() -> None:
     """Score each logged day (its first forecast only) once its actuals are complete."""
     first = scored_log()
@@ -255,7 +268,7 @@ def scoreboard() -> None:
         prof['actual'] = [None if pd.isna(v) else round(float(v), 1) for v in act]
         board['profiles'].append({'day': day, 'region': region, **prof})
     (LIVE / 'scoreboard.md').write_text("\n".join(lines) + "\n")
-    (LIVE / 'scoreboard.json').write_text(json.dumps(board, separators=(',', ':')))
+    (LIVE / 'scoreboard.json').write_text(json.dumps(_json_safe(board), separators=(',', ':'), allow_nan=False))
     print("\n".join(lines[-7:]))
 
 
