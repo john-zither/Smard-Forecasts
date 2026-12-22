@@ -3,22 +3,22 @@
 Forecasts issued at 12:00 (Europe/Berlin) the day before; each day's forecast is committed to
 `forecasts/<day>.csv` before the outcome is known. nMAE = mean absolute error / mean actual load.
 
-44 day(s) scored, 2026-11-01 → 2026-12-20.
+45 day(s) scored, 2026-11-01 → 2026-12-21.
 
 | region | this model | SMARD | error vs SMARD |
 |---|---|---|---|
-| DE | 1.98% | 3.83% | -48% |
-| 50Hertz | 4.20% | 7.99% | -47% |
-| Amprion | 2.31% | 5.13% | -55% |
-| TenneT | 3.31% | 5.52% | -40% |
-| TransnetBW | 2.80% | 3.55% | -21% |
+| DE | 2.07% | 3.80% | -46% |
+| 50Hertz | 4.27% | 7.89% | -46% |
+| Amprion | 2.40% | 5.09% | -53% |
+| TenneT | 3.34% | 5.48% | -39% |
+| TransnetBW | 2.84% | 3.55% | -20% |
 
 Uncertainty bands, share of quarter-hours inside (target 50% / 90%):
 
 | region | days | 50% band | 90% band |
 |---|---|---|---|
-| DE | 33 | 50% | 90% |
-| 50Hertz | 33 | 42% | 87% |
-| Amprion | 33 | 65% | 98% |
-| TenneT | 33 | 48% | 86% |
-| TransnetBW | 33 | 44% | 89% |
+| DE | 34 | 48% | 88% |
+| 50Hertz | 34 | 42% | 87% |
+| Amprion | 34 | 63% | 96% |
+| TenneT | 34 | 47% | 86% |
+| TransnetBW | 34 | 44% | 88% |
