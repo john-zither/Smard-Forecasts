@@ -11,7 +11,7 @@ Forecasts issued at 12:00 (Europe/Berlin) the day before; each day's forecast is
 | 50Hertz | 5.06% | 8.67% | -42% |
 | Amprion | 2.64% | 5.22% | -49% |
 | TenneT | 3.63% | 5.90% | -38% |
-| TransnetBW | 2.83% | 3.88% | -27% |
+| TransnetBW | 2.82% | 3.88% | -27% |
 
 Uncertainty bands, share of quarter-hours inside (target 50% / 90%):
 
